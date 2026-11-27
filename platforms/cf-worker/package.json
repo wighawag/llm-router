@@ -1,0 +1,29 @@
+{
+  "name": "llm-router-cf-worker",
+  "version": "0.1.0",
+  "description": "llm-router on Cloudflare Workers (D1 accounting, a Durable Object for limit state)",
+  "license": "AGPL-3.0-only",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "echo wrangler bundles src at deploy time",
+    "typecheck": "tsc --noEmit && tsc --noEmit --project test/tsconfig.json",
+    "dev": "pnpm init-db:local && wrangler dev --port 8788",
+    "init-db:local": "wrangler d1 execute llm-router --local --file=../../packages/server/src/schema/sql/db.sql",
+    "init-db:remote": "wrangler d1 execute llm-router --remote --file=../../packages/server/src/schema/sql/db.sql",
+    "deploy:production": "wrangler deploy --minify",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "hono": "^4.13.22",
+    "llm-router-app": "workspace:*",
+    "remote-sql-d1": "^0.0.7"
+  },
+  "devDependencies": {
+    "@cloudflare/vitest-plugin": "^1.9.2",
+    "@cloudflare/workers-types": "^5.20261125.1",
+    "typescript": "^7.0.2",
+    "vitest": "^4.1.12",
+    "wrangler": "^4.168.0"
+  }
+}
