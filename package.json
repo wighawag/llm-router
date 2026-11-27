@@ -1,0 +1,17 @@
+{
+  "name": "llm-router-monorepo",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "license": "AGPL-3.0-only",
+  "scripts": {
+    "preinstall": "npx only-allow pnpm",
+    "build": "pnpm -r build",
+    "test": "pnpm -r test",
+    "typecheck": "pnpm -r typecheck",
+    "nodejs:start": "pnpm --filter llm-router-nodejs start",
+    "nodejs:dev": "pnpm --filter llm-router-nodejs dev",
+    "cf-worker:dev": "pnpm --filter llm-router-cf-worker dev",
+    "deploy:cf": "pnpm --filter llm-router-cf-worker deploy:production"
+  }
+}
