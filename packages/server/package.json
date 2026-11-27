@@ -20,7 +20,7 @@
     "build": "pnpm sql2ts && tsc --project tsconfig.json",
     "sql2ts": "node sql2ts.cjs ./src/schema/sql",
     "dev": "pnpm build && tsc --project tsconfig.json --watch",
-    "typecheck": "pnpm sql2ts && tsc --project tsconfig.json --noEmit",
+    "typecheck": "pnpm sql2ts && tsc --project tsconfig.json --noEmit && tsc --project test/tsconfig.json",
     "test": "pnpm sql2ts && vitest run"
   },
   "dependencies": {

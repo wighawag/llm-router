@@ -43,6 +43,21 @@ describe('chat completions through the router', () => {
 		expect(JSON.stringify(h.logs)).not.toContain('key-a');
 	});
 
+	it('takes the provider-reported cost when the route says so, and records it either way', async () => {
+		const h = await harness(
+			testConfig([{id: 'or', baseUrl: fake.url('billed'), price: PRICE, costFrom: 'provider'}]),
+		);
+		await h.chat({model: 'game-default', messages: MESSAGES}, {headers: {'x-game-id': 'billed-1'}});
+		const p = await harness(testConfig([{id: 'or', baseUrl: fake.url('billed'), price: PRICE}]));
+		await p.chat({model: 'game-default', messages: MESSAGES}, {headers: {'x-game-id': 'billed-2'}});
+		await h.settle();
+		await p.settle();
+		expect(await h.store.gameCost('billed-1')).toMatchObject({costUsd: 0.5, providerCostUsd: 0.5});
+		const priced = await p.store.gameCost('billed-2');
+		expect(priced.providerCostUsd).toBe(0.5);
+		expect(priced.costUsd).toBeCloseTo(EXPECTED_COST, 12);
+	});
+
 	it('401 without a valid token, 404 for an unknown alias', async () => {
 		const h = await harness(testConfig([{id: 'a', baseUrl: fake.url('ok')}]));
 		const none = await h.app.request('/v1/chat/completions', {method: 'POST', body: '{}'});

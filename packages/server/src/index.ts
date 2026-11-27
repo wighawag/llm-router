@@ -3,7 +3,7 @@ import {cors} from 'hono/cors';
 import type {Config, Route} from './config.js';
 import {HmacTokens, sha256Hex, type Player, type TokenVerifier} from './auth.js';
 import {Breakers} from './breaker.js';
-import {costOf, parseUsage, type Usage} from './cost.js';
+import {allRates, costOf, parseUsage, type Usage} from './cost.js';
 import {cleanRequest, isHygieneError} from './hygiene.js';
 import type {LimitsBackend} from './limits.js';
 import {Store, type Outcome, type RequestRecord} from './store.js';
@@ -11,14 +11,14 @@ import {relayStream} from './stream.js';
 import {callRoutes} from './upstream.js';
 
 export {parseConfig, ConfigError, DEFAULT_MESSAGES} from './config.js';
-export type {Config, Route, PlayerLimits, Price} from './config.js';
+export type {Config, Route, PlayerLimits, Price, PriceWindow, Rates, Weekday} from './config.js';
 export {resolveSecrets, type SecretSources} from './secrets.js';
 export {HmacTokens, sha256Hex, type Player, type TokenVerifier} from './auth.js';
 export {Breakers} from './breaker.js';
 export {Limits, LocalLimits, dayKey, monthKey} from './limits.js';
 export type {LimitsBackend, Admission, AdmitRequest, Amount, Denial, LimitCode, LimitTotals, UsageSnapshot} from './limits.js';
 export {Store, type RequestRecord, type Report, type GameCost, type Attempt, type Outcome} from './store.js';
-export {costOf, parseUsage, type Usage} from './cost.js';
+export {costOf, ratesAt, parseUsage, type Usage} from './cost.js';
 export {cleanRequest} from './hygiene.js';
 
 /** what a platform hands the app: built once per process (Node) or per isolate (Workers) */
@@ -54,7 +54,7 @@ export function estimatePromptTokens(chars: number): number {
 /** the highest cost a call may reach on any of the alias's routes, held against caps while it runs */
 export function estimateCost(routes: Route[], promptTokens: number, maxTokens: number): number {
 	let max = 0;
-	for (const r of routes) max = Math.max(max, (promptTokens * r.price.input + maxTokens * r.price.output) / 1e6);
+	for (const r of routes) for (const rates of allRates(r.price)) max = Math.max(max, (promptTokens * rates.input + maxTokens * rates.output) / 1e6);
 	return max;
 }
 
@@ -241,11 +241,12 @@ export function createServer(options: ServerOptions) {
 		};
 		const accounted = (route: Route, usage: Usage | null, fallback: Usage) => {
 			const u = usage ?? fallback;
+			const fromProvider = route.costFrom === 'provider' && usage?.providerCostUsd !== undefined;
 			return {
 				promptTokens: u.promptTokens,
 				completionTokens: u.completionTokens,
 				cachedTokens: u.cachedTokens,
-				costUsd: costOf(u, route.price),
+				costUsd: fromProvider ? usage!.providerCostUsd! : costOf(u, route.price, started),
 				providerCostUsd: usage?.providerCostUsd,
 				usageEstimated: !usage,
 			};

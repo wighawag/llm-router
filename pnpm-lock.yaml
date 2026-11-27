@@ -43,7 +43,35 @@ importers:
         specifier: ^4.1.12
         version: 4.1.12(@types/node@26.6.11)(vite@8.4.0(@types/node@26.6.11))
 
+  platforms/nodejs:
+    dependencies:
+      '@hono/node-server':
+        specifier: ^2.1.11
+        version: 2.1.11(hono@4.13.22)
+      hono:
+        specifier: ^4.13.22
+        version: 4.13.22
+      llm-router-app:
+        specifier: workspace:*
+        version: link:../../packages/server
+      remote-sql-node-sqlite:
+        specifier: workspace:*
+        version: link:../../packages/remote-sql-node-sqlite
+    devDependencies:
+      '@types/node':
+        specifier: ^26.6.11
+        version: 26.6.11
+      typescript:
+        specifier: ^7.0.2
+        version: 7.0.2
+
 packages:
+
+  '@hono/node-server@2.1.11':
+    resolution: {integrity: sha512-KzKz9vl4vvr1vgLHamj+g5uonbrj5NwAdO3yzOS6cd2HjALVeOgTgeZOyAzNxejbkfOOPIcvuf/Tg8l1pEFLog==}
+    engines: {node: '>=20'}
+    peerDependencies:
+      hono: ^4 || ^5.0.0-0
 
   '@jridgewell/sourcemap-codec@1.6.0':
     resolution: {integrity: sha512-T7jf+5zgsZHwNJ4lvQ7/aezbyk0nNX+zJVWpmHA7VYsEx7a7qr5Rg5IbtJFqkgze5Y2sruq1RUY8Q837Od7iFw==}
@@ -602,6 +630,10 @@ packages:
     hasBin: true
 
 snapshots:
+
+  '@hono/node-server@2.1.11(hono@4.13.22)':
+    dependencies:
+      hono: 4.13.22
 
   '@jridgewell/sourcemap-codec@1.6.0': {}
 

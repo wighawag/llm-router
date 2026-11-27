@@ -6,12 +6,25 @@
  */
 
 /** USD per million tokens */
-export type Price = {
+export type Rates = {
 	input: number;
 	output: number;
 	/** prompt tokens served from the provider's cache; defaults to `input` */
 	cachedInput?: number;
 };
+
+export const WEEKDAYS = ['sun', 'mon', 'tue', 'wed', 'thu', 'fri', 'sat'] as const;
+export type Weekday = (typeof WEEKDAYS)[number];
+
+/**
+ * Different rates for part of the day (DeepSeek's peak hours, some OpenRouter
+ * endpoints): UTC, `start` inclusive, `end` exclusive, wrapping midnight when
+ * `end` <= `start`; on `days` only, when given. The first window that matches
+ * the time a call started wins; outside every window the base rates apply.
+ */
+export type PriceWindow = Rates & {days?: Weekday[]; start: string; end: string};
+
+export type Price = Rates & {windows?: PriceWindow[]};
 
 export type Route = {
 	/** unique across the config; defaults to `<provider>:<model>` */
@@ -22,6 +35,12 @@ export type Route = {
 	model: string;
 	apiKey?: string;
 	price: Price;
+	/**
+	 * `prices` (default): cost from the reported tokens and `price`.
+	 * `provider`: the provider's own figure when it reports one (OpenRouter's
+	 * `usage.cost`, which follows whichever endpoint it picked), else `prices`.
+	 */
+	costFrom: 'prices' | 'provider';
 	/**
 	 * the body field that carries the hashed player id for the provider's abuse
 	 * handling: OpenAI-style `user` (the default), DeepSeek's `user_id`, or none
@@ -120,6 +139,46 @@ function str(value: unknown, where: string, fallback?: string): string {
 	return value;
 }
 
+function parseRates(raw: Raw, where: string): Rates {
+	return {
+		input: num(raw.input, `${where}.input`),
+		output: num(raw.output, `${where}.output`),
+		cachedInput: optNum(raw.cachedInput, `${where}.cachedInput`),
+	};
+}
+
+function parseTime(value: unknown, where: string): string {
+	if (typeof value !== 'string' || !/^([01]\d|2[0-3]):[0-5]\d$/.test(value)) throw new ConfigError(`${where}: expected HH:MM (UTC)`);
+	return value;
+}
+
+function parsePrice(raw: Raw, where: string): Price {
+	const price: Price = parseRates(raw, where);
+	if (raw.windows !== undefined) {
+		if (!Array.isArray(raw.windows)) throw new ConfigError(`${where}.windows: expected an array`);
+		price.windows = raw.windows.map((w, i) => {
+			const at = `${where}.windows[${i}]`;
+			const window = obj(w, at);
+			const days = window.days;
+			if (days !== undefined && (!Array.isArray(days) || days.some((d) => !WEEKDAYS.includes(d as Weekday))))
+				throw new ConfigError(`${at}.days: expected some of ${WEEKDAYS.join(', ')}`);
+			return {
+				...parseRates(window, at),
+				start: parseTime(window.start, `${at}.start`),
+				end: parseTime(window.end, `${at}.end`),
+				...(days ? {days: days as Weekday[]} : {}),
+			};
+		});
+	}
+	return price;
+}
+
+function parseCostFrom(value: unknown, where: string): Route['costFrom'] {
+	if (value === undefined) return 'prices';
+	if (value !== 'prices' && value !== 'provider') throw new ConfigError(`${where}: prices or provider`);
+	return value;
+}
+
 /**
  * Validates a config whose secrets are already resolved (`apiKey`, `secrets`,
  * `adminToken` as strings). Throws `ConfigError` naming the bad field.
@@ -145,11 +204,8 @@ export function parseConfig(input: unknown): Config {
 				baseUrl: str(r.baseUrl, `${where}.baseUrl`).replace(/\/+$/, ''),
 				model,
 				apiKey: r.apiKey === undefined ? undefined : str(r.apiKey, `${where}.apiKey`),
-				price: {
-					input: num(price.input, `${where}.price.input`),
-					output: num(price.output, `${where}.price.output`),
-					cachedInput: optNum(price.cachedInput, `${where}.price.cachedInput`),
-				},
+				price: parsePrice(price, `${where}.price`),
+				costFrom: parseCostFrom(r.costFrom, `${where}.costFrom`),
 				userField: userField as Route['userField'],
 				extraBody: r.extraBody === undefined ? undefined : obj(r.extraBody, `${where}.extraBody`),
 				headers: r.headers === undefined ? undefined : (obj(r.headers, `${where}.headers`) as Record<string, string>),

@@ -1,0 +1,31 @@
+{
+  "name": "llm-router-nodejs",
+  "version": "0.1.0",
+  "description": "llm-router as a Node.js process (SQLite accounting via node:sqlite)",
+  "license": "AGPL-3.0-only",
+  "private": true,
+  "type": "module",
+  "bin": {
+    "llm-router": "./dist/cli.js"
+  },
+  "files": [
+    "dist"
+  ],
+  "scripts": {
+    "build": "tsc",
+    "typecheck": "tsc --noEmit",
+    "start": "node dist/cli.js serve",
+    "dev": "pnpm -w build && node --watch dist/cli.js serve",
+    "test": "echo no tests here: see packages/server"
+  },
+  "dependencies": {
+    "@hono/node-server": "^2.1.11",
+    "hono": "^4.13.22",
+    "llm-router-app": "workspace:*",
+    "remote-sql-node-sqlite": "workspace:*"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.11",
+    "typescript": "^7.0.2"
+  }
+}

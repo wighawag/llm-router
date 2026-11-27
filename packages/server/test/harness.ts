@@ -4,7 +4,13 @@ import {Breakers, HmacTokens, Limits, LocalLimits, Store, createServer, parseCon
 export const SECRET = 'test-secret-test-secret-test-secret-0123';
 export const ADMIN = 'admin-token-for-tests';
 
-export type RouteSpec = {id: string; baseUrl: string; price?: {input: number; output: number; cachedInput?: number}; userField?: string};
+export type RouteSpec = {
+	id: string;
+	baseUrl: string;
+	price?: {input: number; output: number; cachedInput?: number};
+	userField?: string;
+	costFrom?: string;
+};
 
 export function testConfig(routes: RouteSpec[], overrides: Record<string, unknown> = {}): Config {
 	return parseConfig({
@@ -17,6 +23,7 @@ export function testConfig(routes: RouteSpec[], overrides: Record<string, unknow
 				apiKey: `key-${r.id}`,
 				price: r.price ?? {input: 0.2, output: 0.8, cachedInput: 0.02},
 				userField: r.userField,
+				costFrom: r.costFrom,
 			})),
 		},
 		auth: {secrets: [SECRET], adminToken: ADMIN, anonymous: {enabled: true, tier: 'trial', ttlSeconds: 3600, perIpPerHour: 2}},

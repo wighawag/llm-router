@@ -28,6 +28,40 @@ describe('cost', () => {
 		const cost = costOf({promptTokens: 3300, completionTokens: 900, cachedTokens: 1000}, {input: 0.2, output: 0.8, cachedInput: 0.02});
 		expect(cost).toBeCloseTo((2300 * 0.2 + 1000 * 0.02 + 900 * 0.8) / 1e6, 12);
 	});
+	it('applies time-of-day price windows (DeepSeek peak hours), wrapping midnight, by weekday', () => {
+		const price = parseConfig({
+			aliases: {
+				a: [
+					{
+						provider: 'deepseek',
+						baseUrl: 'http://x',
+						model: 'm',
+						price: {
+							input: 1,
+							output: 1,
+							windows: [
+								{days: ['mon', 'tue', 'wed', 'thu', 'fri'], start: '01:00', end: '04:00', input: 2, output: 2},
+								{start: '22:00', end: '01:00', input: 3, output: 3},
+							],
+						},
+					},
+				],
+			},
+			auth: {secrets: [SECRET]},
+		}).aliases.a![0]!.price;
+		const usage = {promptTokens: 1e6, completionTokens: 0, cachedTokens: 0};
+		expect(costOf(usage, price, Date.parse('2026-11-27T02:00:00Z'))).toBe(2); // a Friday, peak
+		expect(costOf(usage, price, Date.parse('2026-11-28T02:00:00Z'))).toBe(1); // Saturday
+		expect(costOf(usage, price, Date.parse('2026-11-27T04:00:00Z'))).toBe(1); // end is exclusive
+		expect(costOf(usage, price, Date.parse('2026-11-27T23:30:00Z'))).toBe(3);
+		expect(costOf(usage, price, Date.parse('2026-11-28T00:30:00Z'))).toBe(3);
+		expect(() =>
+			parseConfig({
+				aliases: {a: [{provider: 'p', baseUrl: 'http://x', model: 'm', price: {input: 1, output: 1, windows: [{start: '25:00', end: '01:00', input: 1, output: 1}]}}]},
+				auth: {secrets: [SECRET]},
+			}),
+		).toThrow(/HH:MM/);
+	});
 	it('prices cached tokens as input when no cached price is set', () => {
 		expect(costOf({promptTokens: 1000, completionTokens: 0, cachedTokens: 500}, {input: 1, output: 2})).toBeCloseTo(0.001, 12);
 	});

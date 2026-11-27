@@ -8,7 +8,7 @@ import type {AddressInfo} from 'node:net';
  *
  * Modes: ok, fail500, fail429, bad400, hang, slow (answers after 200 ms),
  * error200 (200 with an error body), stream-break (two chunks then a reset),
- * empty-stream.
+ * empty-stream, billed (ok, with OpenRouter's `usage.cost` of $0.50).
  */
 export type FakeCall = {mode: string; body: Record<string, unknown>; headers: IncomingMessage['headers']};
 
@@ -30,14 +30,14 @@ function readBody(req: IncomingMessage): Promise<string> {
 	});
 }
 
-function completion(model: string, content: string) {
+function completion(model: string, content: string, billed: boolean) {
 	return {
 		id: 'chatcmpl-fake',
 		object: 'chat.completion',
 		created: 1,
 		model,
 		choices: [{index: 0, message: {role: 'assistant', content}, finish_reason: 'stop'}],
-		usage: USAGE,
+		usage: billed ? {...USAGE, cost: 0.5} : USAGE,
 	};
 }
 
@@ -72,7 +72,7 @@ export async function startFakeUpstream(): Promise<FakeUpstream> {
 		if (mode === 'slow') await new Promise((r) => setTimeout(r, 200));
 		if (!stream) {
 			res.writeHead(200, {'content-type': 'application/json'});
-			return res.end(JSON.stringify(completion(model, `hello from ${mode}`)));
+			return res.end(JSON.stringify(completion(model, `hello from ${mode}`, mode === 'billed')));
 		}
 		res.writeHead(200, {'content-type': 'text/event-stream'});
 		if (mode === 'empty-stream') return res.end();
