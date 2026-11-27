@@ -1,0 +1,57 @@
+{
+  "aliases": {
+    "game-default": [
+      {
+        "id": "deepinfra",
+        "provider": "deepinfra",
+        "baseUrl": "https://api.deepinfra.com/v1/openai",
+        "model": "deepseek-ai/DeepSeek-V4.1-Flash-1017",
+        "apiKeyEnv": "DEEPINFRA_API_KEY",
+        "price": {"input": 0.078, "output": 0.235, "cachedInput": 0.00235}
+      },
+      {
+        "id": "deepseek",
+        "provider": "deepseek",
+        "baseUrl": "https://api.deepseek.com/v1",
+        "model": "deepseek-flash",
+        "apiKeyEnv": "DEEPSEEK_API_KEY",
+        "userField": "user_id",
+        "price": {
+          "input": 0.15,
+          "output": 0.6,
+          "cachedInput": 0.003,
+          "windows": [
+            {"days": ["mon", "tue", "wed", "thu", "fri"], "start": "01:00", "end": "04:00", "input": 0.3, "output": 1.2, "cachedInput": 0.006},
+            {"days": ["mon", "tue", "wed", "thu", "fri"], "start": "06:00", "end": "10:00", "input": 0.3, "output": 1.2, "cachedInput": 0.006}
+          ]
+        }
+      },
+      {
+        "id": "openrouter",
+        "provider": "openrouter",
+        "baseUrl": "https://openrouter.ai/api/v1",
+        "model": "deepseek/deepseek-v4.1-flash-1017",
+        "apiKeyFile": "~/.config/openrouter/key",
+        "costFrom": "provider",
+        "price": {"input": 0.3, "output": 1.2, "cachedInput": 0.006},
+        "extraBody": {"usage": {"include": true}}
+      }
+    ]
+  },
+  "auth": {
+    "secretsEnv": "LLM_ROUTER_SECRET",
+    "adminTokenEnv": "LLM_ROUTER_ADMIN_TOKEN",
+    "defaultTier": "default",
+    "anonymous": {"enabled": true, "tier": "trial", "ttlSeconds": 86400, "perIpPerHour": 10}
+  },
+  "limits": {
+    "trial": {"requestsPerMinute": 60, "concurrent": 6, "gamesPerDay": 2, "costPerDayUsd": 0.1},
+    "default": {"requestsPerMinute": 120, "concurrent": 10, "costPerDayUsd": 1}
+  },
+  "budget": {"dailyUsd": 5, "monthlyUsd": 100},
+  "hygiene": {"maxTokens": 1200, "maxPromptChars": 60000},
+  "breaker": {"failures": 3, "cooldownMs": 30000},
+  "upstream": {"timeoutMs": 60000, "totalTimeoutMs": 180000},
+  "cors": {"origins": ["http://localhost:5173", "https://your-game.example"]},
+  "messages": {"daily_games_exhausted": "Free LLM games for today used up. Come back tomorrow!"}
+}
